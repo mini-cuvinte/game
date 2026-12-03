@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.play_tiles(p_room uuid, p_expected_turn bigint
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare rm public.rooms%rowtype;gs private.game_state%rowtype;rack text[];b jsonb;cnt int;minr int:=15;maxr int:=-1;minc int:=15;maxc int:=-1;r int;c int;x jsonb;l text;src text;k text;used text[]:='{}';connected boolean:=false;pts int:=0;next_id uuid;drawn int;tiles text[];dr int;dc int;main_word jsonb;cross_word jsonb;w text;words text[]:='{}';i int;penalty int;member record;
+declare rm public.rooms%rowtype;gs private.game_state%rowtype;rack text[];b jsonb;cnt int;minr int:=15;maxr int:=-1;minc int:=15;maxc int:=-1;r int;c int;x jsonb;l text;src text;k text;used text[]:='{}';connected boolean:=false;pts int:=0;next_id uuid;drawn int;v_next_tiles text[];dr int;dc int;main_word jsonb;cross_word jsonb;w text;words text[]:='{}';i int;penalty int;member record;
 begin
 select * into rm from public.rooms where id=p_room for update;
 if not found or rm.status<>'playing' or rm.turn_number<>p_expected_turn or rm.current_player is distinct from auth.uid() or clock_timestamp()>=rm.turn_deadline then raise exception 'Nu este tura ta sau timpul a expirat';end if;
@@ -50,11 +50,11 @@ end if;
 end loop;
 if cnt=7 then pts:=pts+50;end if;
 drawn:=least(7-coalesce(array_length(rack,1),0),coalesce(array_length(gs.bag,1),0));
-tiles:=rack||coalesce(gs.bag[1:drawn],'{}'::text[]);
-update private.player_racks set tiles=play_tiles.tiles where room_id=p_room and user_id=auth.uid();
+v_next_tiles:=rack||coalesce(gs.bag[1:drawn],'{}'::text[]);
+update private.player_racks set tiles=v_next_tiles where room_id=p_room and user_id=auth.uid();
 update private.game_state set board=b,bag=coalesce(gs.bag[drawn+1:array_length(gs.bag,1)],'{}'::text[]),consecutive_passes=0,updated_at=clock_timestamp() where room_id=p_room;
 update public.room_members set score=score+pts where room_id=p_room and user_id=auth.uid();
-if coalesce(array_length(gs.bag,1),0)=drawn and coalesce(array_length(tiles,1),0)=0 then
+if coalesce(array_length(gs.bag,1),0)=drawn and coalesce(array_length(v_next_tiles,1),0)=0 then
 for member in select user_id from public.room_members where room_id=p_room loop
 select coalesce(sum(private.tile_points(t)),0) into penalty from private.player_racks pr cross join lateral unnest(pr.tiles) t where pr.room_id=p_room and pr.user_id=member.user_id;
 update public.room_members set score=score-penalty where room_id=p_room and user_id=member.user_id;
