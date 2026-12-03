@@ -4,7 +4,7 @@
 
 - [mini-cuvinte/game](https://github.com/mini-cuvinte/game) contains the game and its PostgreSQL schema, including versioned dictionary tables.
 - [mini-cuvinte/dexonline-API](https://github.com/mini-cuvinte/dexonline-API) contains the existing Python DEXonline HTML client. It is **not an official API**, and its current functions fetch individual definitions, word-of-day/month, paradigms and random words. The legacy `dexonlineBK` client alone does not provide bulk ETL; newer bulk import scripts and GitHub Actions workflows exist on branch `modernize/python-fastapi` (see verified section below).
-- The game should validate moves against its own local, published dictionary version. No live request to DEXonline is needed for a turn.
+- The game validates moves against the locally published dictionary version. Until the first publication it uses the beta word list. Words approved by room hosts remain available after publication, and dictionary overrides take precedence over both sources. A turn makes no live request to DEXonline.
 
 ## When DEXonline changes its website
 
